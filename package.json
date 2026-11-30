@@ -30,20 +30,20 @@
   "dependencies": {
     "@expo-google-fonts/titillium-web": "0.4.1",
     "@onflow/fcl": "1.21.11",
-    "pureimage": "0.4.20",
+    "pureimage": "0.5.0",
     "webp-wasm": "1.0.6",
-    "next": "16.3.8",
-    "react": "19.3.0",
-    "react-dom": "19.3.0",
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "html-react-parser": "5.2.17"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@typescript/typescript6": "^6.0.2",
-    "eslint": "^10.12.0",
-    "globals": "^17.13.0",
+    "eslint": "^10.15.0",
+    "globals": "^17.14.0",
     "typescript": "^7.0.2",
-    "axe-core": "4.14.0"
+    "axe-core": "4.14.1"
   },
   "name": "mfl-front-office",
   "overrides": {
