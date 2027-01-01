@@ -678,17 +678,21 @@ const browserTestSource = String.raw`(() => {
     assert(settledIndex > commitIndex, scenario + " initial visual-settlement timing must follow content commit.");
   }
 
-  function assertSpaTimingAfter(timeline, baselineSequence) {
+  async function assertSpaTimingAfter(timeline, baselineSequence) {
     const recentEntries = timeline.snapshot().filter((entry) => entry.sequence > baselineSequence);
     const phases = recentEntries.map((entry) => entry.phase);
     const startIndex = phases.lastIndexOf("route-transition-start");
     const commitIndex = phases.indexOf("content-commit", startIndex + 1);
     const completeIndex = phases.indexOf("route-transition-complete", commitIndex + 1);
-    const settledIndex = phases.indexOf("route-visually-settled", completeIndex + 1);
     assert(startIndex >= 0, scenario + " SPA route-transition-start timing is missing.");
     assert(commitIndex > startIndex, scenario + " SPA content-commit timing is missing after transition start.");
     assert(completeIndex > commitIndex, scenario + " SPA completion timing must follow content commit.");
-    assert(settledIndex > completeIndex, scenario + " SPA visual settlement must follow route completion.");
+    const completionSequence = recentEntries[completeIndex].sequence;
+    await waitFor(
+      () => timeline.snapshot().some(entry =>
+        entry.sequence > completionSequence && entry.phase === "route-visually-settled"),
+      scenario + " SPA visual settlement must follow route completion.",
+    );
     assert(
       recentEntries[commitIndex]?.detail?.source === "navigation-release",
       scenario + " SPA content commit has the wrong canonical source.",
@@ -1544,8 +1548,7 @@ const browserTestSource = String.raw`(() => {
       await setPage("mfl", true, { view: "stats" });
     }
 
-    await delay(100);
-    assertSpaTimingAfter(timeline, baselineSequence);
+    await assertSpaTimingAfter(timeline, baselineSequence);
   }
 
 
@@ -2397,9 +2400,11 @@ const browserTestSource = String.raw`(() => {
       const footerButtons = modalFooter.querySelectorAll("button");
       assert(footerButtons.length === 2 && footerButtons[0].textContent.trim() === "Discard" && footerButtons[1].textContent.trim() === "Add", "Discard and Add must be grouped in the footer.");
       const actionStyle = getComputedStyle(inSquadAction);
-      assert(["flex", "inline-flex"].includes(actionStyle.display) && actionStyle.alignItems === "center" && actionStyle.justifyContent === "flex-end", "Planner action text must be vertically centered: " + JSON.stringify({ display: actionStyle.display, alignItems: actionStyle.alignItems, justifyContent: actionStyle.justifyContent, className: inSquadAction.className }));
+      // Chromium can serialize flex-end as flow-end in a non-reversed flex container.
+      const endAlignment = ["flex-end", "flow-end"];
+      assert(["flex", "inline-flex"].includes(actionStyle.display) && actionStyle.alignItems === "center" && endAlignment.includes(actionStyle.justifyContent), "Planner action text must be centered vertically and aligned to the end: " + JSON.stringify({ display: actionStyle.display, alignItems: actionStyle.alignItems, justifyContent: actionStyle.justifyContent, className: inSquadAction.className }));
       const footerStyle = getComputedStyle(modalFooter);
-      assert(footerStyle.justifyContent === "flex-end", "Discard and Add must stay at the bottom right.");
+      assert(endAlignment.includes(footerStyle.justifyContent), "Discard and Add must stay at the bottom right.");
       assert(getComputedStyle(inSquadAction).textDecorationLine === "none", "Planner action text must not underline.");
       assert(document.getElementById("plannerPlayerSearchMore").hidden, "Search must hide Load more when all matching players were returned.");
       assert(ownPlayerSearchRow.getBoundingClientRect().height <= 32, "Planner player-search rows must use the reduced compact height.");
@@ -3046,7 +3051,7 @@ const browserTestSource = String.raw`(() => {
     assert(staleCommitted === false, "Superseded transition committed after a newer route won.");
     assert(window.location.pathname === "/privacy", "Expected /privacy, got " + window.location.pathname + ".");
     assert(document.documentElement.dataset.browserRouteCommit === "privacy", "Latest route content did not remain authoritative.");
-    assertSpaTimingAfter(timeline, baselineSequence);
+    await assertSpaTimingAfter(timeline, baselineSequence);
     assert(errors.length === 0, "Console/runtime errors occurred: " + errors.join(" | "));
     finish("passed", "stale navigation: newest route remained authoritative with canonical timing.");
   }

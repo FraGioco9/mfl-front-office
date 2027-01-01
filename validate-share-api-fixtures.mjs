@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
+import { mock } from "node:test";
 
 const require = createRequire(import.meta.url);
 const NOW = new Date("2026-10-01T18:00:00.000Z");
+mock.timers.enable({ apis: ["Date"], now: NOW });
 const FUTURE = "2027-01-01T00:00:00.000Z";
 const PAST = "2026-09-01T00:00:00.000Z";
 const walletA = "0xwallet-a";
@@ -181,3 +183,4 @@ assert.equal((await call(evaluation, "GET", "/api/evaluation-share?id=00000000")
 assert.equal((await call(evaluation, "POST", "/api/evaluation-share")).status, 401);
 
 console.log("SEC-06 fixture matrix passed: wallet A/B, public read-only, wrong owner, revoke, expiration, malformed IDs and cache isolation.");
+mock.timers.reset();

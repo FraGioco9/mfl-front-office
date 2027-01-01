@@ -8,6 +8,7 @@ reading Flow state and are never persisted.
 """
 
 import json
+import re
 import sqlite3
 from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable
@@ -17,6 +18,7 @@ from typing import Any
 from scripts.database import flow_season_population_core as flow_core
 
 MFL_CLUB_ADDRESS = "0x8ebcbfd516b1da27"
+FLOW_ADDRESS_PATTERN = re.compile(r"0x[0-9a-f]{16}")
 CLUB_INDEX_URL = (
     "https://api.playmfl.com/leaderboards/clubs/global"
     "?sort=nbMflPoints&sortOrder=DESC"
@@ -404,7 +406,14 @@ def fetch_club_owners(
     phase: str = "Flow club owners",
 ) -> dict[str, str]:
     execute = _flow_execute(execute_script)
-    addresses = sorted({str(value).strip().lower() for value in wallet_addresses if value})
+    candidates = {str(value).strip().lower() for value in wallet_addresses if value}
+    candidates.discard("")
+    addresses = sorted(
+        address for address in candidates if FLOW_ADDRESS_PATTERN.fullmatch(address)
+    )
+    skipped = len(candidates) - len(addresses)
+    if skipped:
+        log(f"{phase}: skipped {skipped} values that are not Flow addresses")
     owners: dict[str, str] = {}
 
     def fetch_batch(batch: list[Any]) -> list[dict[str, Any]]:

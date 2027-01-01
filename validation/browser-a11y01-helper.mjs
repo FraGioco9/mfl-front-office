@@ -120,7 +120,13 @@ export async function auditAccessibility(cdp, url, baseline) {
       modifiers: shift ? 8 : 0
     });
   }
-  await evaluate('document.activeElement instanceof HTMLElement && document.activeElement.blur(); true');
+  // Reset the sequential focus starting point after the SPA fixture navigates.
+  await evaluate(`(() => {
+    document.body.tabIndex = -1;
+    document.body.focus({ preventScroll: true });
+    document.body.removeAttribute("tabindex");
+    return true;
+  })()`);
   await key("Tab");
   const first = await keyboardState();
   assert.ok(first?.valid && !first.hidden && !first.disabled, "A11Y-01 Tab did not focus a visible control on " + route + ": " + JSON.stringify(first));
