@@ -4,13 +4,35 @@ import json
 import sqlite3
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from scripts.database import clubs
 from scripts.database import prepare_runtime_database as runtime_db
 
 
 class ClubChainDataTests(unittest.TestCase):
+    def test_owner_lookup_sends_only_valid_flow_addresses(self) -> None:
+        execute = Mock(return_value={"type": "Array", "value": []})
+        owners = clubs.fetch_club_owners(
+            [
+                "e_external",
+                "0x0123456789abcdeg",
+                "0x1234",
+                " ",
+                " 0X0123456789ABCDEF ",
+                "0x0123456789abcdef",
+            ],
+            execute_script=execute,
+            log=lambda _: None,
+        )
+
+        self.assertEqual(owners, {})
+        execute.assert_called_once_with(
+            clubs.FLOW_CLUB_OWNERS_SCRIPT,
+            [{"type": "Array", "value": [{"type": "Address", "value": "0x0123456789abcdef"}]}],
+            "MFLClub owners (1 wallets)",
+        )
+
     def test_cadence_decode_handles_nested_dictionary_and_optional(self) -> None:
         encoded = {
             "type": "Dictionary",
