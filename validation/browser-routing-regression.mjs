@@ -2397,9 +2397,11 @@ const browserTestSource = String.raw`(() => {
       const footerButtons = modalFooter.querySelectorAll("button");
       assert(footerButtons.length === 2 && footerButtons[0].textContent.trim() === "Discard" && footerButtons[1].textContent.trim() === "Add", "Discard and Add must be grouped in the footer.");
       const actionStyle = getComputedStyle(inSquadAction);
-      assert(["flex", "inline-flex"].includes(actionStyle.display) && actionStyle.alignItems === "center" && actionStyle.justifyContent === "flex-end", "Planner action text must be vertically centered: " + JSON.stringify({ display: actionStyle.display, alignItems: actionStyle.alignItems, justifyContent: actionStyle.justifyContent, className: inSquadAction.className }));
+      // Chromium can serialize flex-end as flow-end in a non-reversed flex container.
+      const endAlignment = ["flex-end", "flow-end"];
+      assert(["flex", "inline-flex"].includes(actionStyle.display) && actionStyle.alignItems === "center" && endAlignment.includes(actionStyle.justifyContent), "Planner action text must be centered vertically and aligned to the end: " + JSON.stringify({ display: actionStyle.display, alignItems: actionStyle.alignItems, justifyContent: actionStyle.justifyContent, className: inSquadAction.className }));
       const footerStyle = getComputedStyle(modalFooter);
-      assert(footerStyle.justifyContent === "flex-end", "Discard and Add must stay at the bottom right.");
+      assert(endAlignment.includes(footerStyle.justifyContent), "Discard and Add must stay at the bottom right.");
       assert(getComputedStyle(inSquadAction).textDecorationLine === "none", "Planner action text must not underline.");
       assert(document.getElementById("plannerPlayerSearchMore").hidden, "Search must hide Load more when all matching players were returned.");
       assert(ownPlayerSearchRow.getBoundingClientRect().height <= 32, "Planner player-search rows must use the reduced compact height.");
